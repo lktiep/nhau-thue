@@ -139,6 +139,34 @@ const PACKAGES = [
 export default function Home() {
   const [showModal, setShowModal] = useState(false);
   const [selectedPro, setSelectedPro] = useState<typeof PROS[0] | null>(null);
+  const [formData, setFormData] = useState({ name: "", phone: "", package: "", event_desc: "" });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleBooking = async () => {
+    if (!formData.name || !formData.phone) {
+      alert("Vui lòng nhập tên và số điện thoại!");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...formData, pro_name: selectedPro?.name || "" }),
+      });
+      setSubmitted(true);
+      setTimeout(() => {
+        setShowModal(false);
+        setSelectedPro(null);
+        setSubmitted(false);
+        setFormData({ name: "", phone: "", package: "", event_desc: "" });
+      }, 2000);
+    } catch {
+      alert("Có lỗi xảy ra, vui lòng thử lại!");
+    }
+    setSubmitting(false);
+  };
 
   return (
     <main className="gradient-bg min-h-screen overflow-hidden">
@@ -429,38 +457,58 @@ export default function Home() {
               <input
                 type="text"
                 placeholder="Tên của bạn"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-gold-400"
               />
               <input
                 type="tel"
                 placeholder="Số điện thoại"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-gold-400"
               />
-              <select className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-gray-400 focus:outline-none focus:border-gold-400 [&>option]:bg-zinc-900">
+              <select 
+                value={formData.package}
+                onChange={(e) => setFormData({ ...formData, package: e.target.value })}
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-gray-400 focus:outline-none focus:border-gold-400 [&>option]:bg-zinc-900"
+              >
                 <option value="">Chọn gói dịch vụ</option>
-                <option value="binh-dan">Bình Dân — 300K/trận</option>
-                <option value="vip">VIP — 800K/trận</option>
-                <option value="hoang-de">Hoàng Đế — 2M/trận</option>
+                <option value="Bình Dân — 300K">Bình Dân — 300K/trận</option>
+                <option value="VIP — 800K">VIP — 800K/trận</option>
+                <option value="Hoàng Đế — 2M">Hoàng Đế — 2M/trận</option>
               </select>
               <textarea
                 placeholder="Mô tả sự kiện (tiệc công ty, tiếp khách, ...)"
                 rows={3}
+                value={formData.event_desc}
+                onChange={(e) => setFormData({ ...formData, event_desc: e.target.value })}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-gold-400 resize-none"
               />
             </div>
 
-            <button
-              onClick={() => { setShowModal(false); setSelectedPro(null); alert('🍺 Cảm ơn bạn! Chúng tôi sẽ liên hệ trong 5 phút!'); }}
-              className="w-full mt-6 bg-gradient-to-r from-gold-500 to-gold-400 text-black font-bold py-3 rounded-full hover:scale-105 transition"
-            >
-              🍻 Xác Nhận Đặt Lịch
-            </button>
-            <button
-              onClick={() => { setShowModal(false); setSelectedPro(null); }}
-              className="w-full mt-2 text-gray-500 text-sm hover:text-white transition"
-            >
-              Hủy
-            </button>
+            {submitted ? (
+              <div className="mt-6 text-center">
+                <span className="text-5xl block mb-2">🎉</span>
+                <p className="text-gold-400 font-bold">Đặt lịch thành công! Chúng tôi sẽ gọi lại trong 5 phút!</p>
+              </div>
+            ) : (
+              <>
+                <button
+                  onClick={handleBooking}
+                  disabled={submitting}
+                  className="w-full mt-6 bg-gradient-to-r from-gold-500 to-gold-400 text-black font-bold py-3 rounded-full hover:scale-105 transition disabled:opacity-50"
+                >
+                  {submitting ? "⏳ Đang gửi..." : "🍻 Xác Nhận Đặt Lịch"}
+                </button>
+                <button
+                  onClick={() => { setShowModal(false); setSelectedPro(null); }}
+                  className="w-full mt-2 text-gray-500 text-sm hover:text-white transition"
+                >
+                  Hủy
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
